@@ -33,6 +33,144 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/tokenIntrospectionResponse"
+              examples:
+                strategiesReported:
+                  summary: Strategies reported for each granted operation
+                  value:
+                    active: true
+                    exp: 1726602656
+                    client_id: "PS7B3HzEmysp5lK8ejqI0"
+                    namespace_prefixes:
+                      - "uri://ed-fi.org"
+                    education_organizations:
+                      - education_organization_id: 255901
+                        name_of_institution: "Grand Bend ISD"
+                        type: "edfi.LocalEducationAgency"
+                    assigned_profiles: []
+                    claim_set:
+                      name: "Ed-Fi Sandbox"
+                    resources:
+                      - resource: "/ed-fi/students"
+                        operations:
+                          - "Create"
+                          - "Read"
+                          - "Update"
+                          - "Delete"
+                          - "ReadChanges"
+                        authorization_strategies:
+                          Create:
+                            one_of: []
+                            all_of: []
+                          Read:
+                            one_of:
+                              - "RelationshipsWithEdOrgsAndPeople"
+                            all_of: []
+                          Update:
+                            one_of:
+                              - "RelationshipsWithEdOrgsAndPeople"
+                            all_of: []
+                          Delete:
+                            one_of: []
+                            all_of: []
+                          ReadChanges:
+                            one_of:
+                              - "RelationshipsWithEdOrgsAndPeopleIncludingDeletes"
+                            all_of: []
+                      - resource: "/ed-fi/studentSpecialEducationProgramEligibilityAssociations"
+                        operations:
+                          - "Read"
+                          - "ReadChanges"
+                        authorization_strategies:
+                          Read:
+                            one_of:
+                              - "RelationshipsWithEdOrgsAndPeople"
+                              - "RelationshipsWithStudentsOnlyThroughResponsibility"
+                            all_of:
+                              - "OwnershipBased"
+                              - "StudentWithCTECourseEnrollments"
+                          ReadChanges:
+                            one_of:
+                              - "RelationshipsWithEdOrgsAndPeopleIncludingDeletes"
+                              - "RelationshipsWithStudentsOnlyThroughResponsibilityIncludingDeletes"
+                            all_of:
+                              - "StudentWithCTECourseEnrollments"
+                      - resource: "/ed-fi/surveys"
+                        operations:
+                          - "Create"
+                          - "Read"
+                          - "Update"
+                          - "Delete"
+                        authorization_strategies:
+                          Create:
+                            one_of: []
+                            all_of:
+                              - "NamespaceBased"
+                          Read:
+                            one_of: []
+                            all_of:
+                              - "NamespaceBased"
+                          Update:
+                            one_of: []
+                            all_of:
+                              - "NamespaceBased"
+                          Delete:
+                            one_of: []
+                            all_of:
+                              - "NamespaceBased"
+                    services:
+                      - service: "identity"
+                        operations:
+                          - "Read"
+                partlyUnreported:
+                  summary: A granted operation whose strategies are not reported
+                  value:
+                    active: true
+                    exp: 1726602656
+                    client_id: "PS7B3HzEmysp5lK8ejqI0"
+                    namespace_prefixes:
+                      - "uri://ed-fi.org"
+                    education_organizations:
+                      - education_organization_id: 255901
+                        name_of_institution: "Grand Bend ISD"
+                        type: "edfi.LocalEducationAgency"
+                    assigned_profiles: []
+                    claim_set:
+                      name: "Ed-Fi Sandbox"
+                    resources:
+                      - resource: "/ed-fi/courseTranscripts"
+                        operations:
+                          - "Read"
+                          - "Update"
+                        authorization_strategies:
+                          Read:
+                            one_of:
+                              - "RelationshipsWithEdOrgsAndPeople"
+                            all_of: []
+                    services: []
+                olderServer:
+                  summary: Response from a server that does not report authorization strategies
+                  value:
+                    active: true
+                    exp: 1726602656
+                    client_id: "PS7B3HzEmysp5lK8ejqI0"
+                    namespace_prefixes:
+                      - "uri://ed-fi.org"
+                    education_organizations:
+                      - education_organization_id: 255901
+                        name_of_institution: "Grand Bend ISD"
+                        type: "edfi.LocalEducationAgency"
+                    assigned_profiles: []
+                    claim_set:
+                      name: "Ed-Fi Sandbox"
+                    resources:
+                      - resource: "/ed-fi/students"
+                        operations:
+                          - "Create"
+                          - "Read"
+                          - "Update"
+                          - "Delete"
+                          - "ReadChanges"
+                    services: []
 
 components:
   schemas:
