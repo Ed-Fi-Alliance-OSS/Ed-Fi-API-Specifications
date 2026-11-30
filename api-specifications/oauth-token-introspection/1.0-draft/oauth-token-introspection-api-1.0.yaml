@@ -48,7 +48,7 @@ paths:
                         type: "edfi.LocalEducationAgency"
                     assigned_profiles: []
                     claim_set:
-                      name: "Ed-Fi Sandbox"
+                      name: "Sample District Claim Set"
                     resources:
                       - resource: "/ed-fi/students"
                         operations:
@@ -135,7 +135,7 @@ paths:
                         type: "edfi.LocalEducationAgency"
                     assigned_profiles: []
                     claim_set:
-                      name: "Ed-Fi Sandbox"
+                      name: "Sample District Claim Set"
                     resources:
                       - resource: "/ed-fi/courseTranscripts"
                         operations:
@@ -247,27 +247,41 @@ components:
                   - "Delete"
               authorization_strategies:
                 description: |
-                  Authorization strategies that the token's claim set applies to operations in
-                  `operations`, keyed by operation name. Each key matches an entry in
-                  `operations`. Operations on one resource can use different strategies (for
+                  Authorization strategies for operations in `operations`, keyed by operation
+                  name. Every key MUST match an entry in `operations`, and clients MUST ignore
+                  keys that do not. Operations on one resource can use different strategies (for
                   example `Read`, `Update` and `ReadChanges`), so each operation is reported
                   separately.
 
-                  A server reports an operation only when it can place every strategy configured
-                  for that operation in `one_of` or `all_of`, or recognize the strategy as a no-op
-                  such as `NoFurtherAuthorizationRequired`. Recognized no-op strategies are not
-                  listed in either array. Reported strategy identifiers keep the spelling and case
-                  of the configured strategy names.
+                  Reported strategies are the operation's effective strategies for the token's
+                  claim set, after inheritance and overrides. The applicable nonempty claim-set
+                  override for the operation takes precedence; otherwise the nearest applicable
+                  default on the resource claim or one of its ancestors applies.
+
+                  A server reports an operation only when it can place every effective strategy
+                  for that operation in `one_of` or `all_of`, or recognize the strategy as a
+                  no-op such as `NoFurtherAuthorizationRequired`. Recognized no-op strategies are
+                  not listed in either array. Reported strategy identifiers keep the spelling and
+                  case of the configured strategy names.
 
                   For a reported operation, the strategy conditions are satisfied when at least
                   one `one_of` strategy is satisfied (when `one_of` has entries) and every
-                  `all_of` strategy is satisfied. Empty `one_of` and `all_of` arrays mean the
-                  server confirms that no strategy applies beyond granting the operation.
+                  `all_of` strategy is satisfied. `one_of` is not exclusive: one or more of its
+                  strategies may satisfy it. Empty `one_of` and `all_of` arrays mean the
+                  effective strategies include at least one recognized no-op strategy and no
+                  restricting strategy, so no strategy applies beyond granting the operation.
 
                   An operation listed in `operations` without an entry here has unreported
                   strategies; clients must not infer open access or any other policy from the
-                  omission. When this property is absent, the response reports no authorization
-                  strategies for the resource.
+                  omission. The server leaves an operation unreported when it cannot classify one
+                  of the operation's effective strategies. A granted operation with no effective
+                  strategies, such as one whose strategy configuration is missing, is not open
+                  access: it stays in `operations`, has no entry here, and is never reported with
+                  empty arrays.
+
+                  When this property is absent or an empty object, the response reports no
+                  authorization strategies for the resource. Neither form indicates which version
+                  of this specification the server implements.
 
                   Reported strategies describe the claim set's configured policy. They do not show
                   that the server can apply that policy on every request path for the operation;
@@ -297,7 +311,7 @@ components:
       type: object
       properties:
         one_of:
-          description: Relationship-based strategies. When the array has entries, at least one of them must be satisfied.
+          description: Relationship-based strategies. When the array has entries, at least one of them must be satisfied; one or more of them may satisfy the group.
           type: array
           uniqueItems: true
           items:

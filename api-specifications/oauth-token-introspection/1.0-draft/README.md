@@ -9,20 +9,34 @@ This API implements [RFC 7662](https://datatracker.ietf.org/doc/html/rfc7662) (O
 
 ## Authorization strategies
 
-Each `resources[]` entry can include an `authorization_strategies` object, keyed by operation. Each value lists the claim set's strategies for that operation in two groups:
+Each `resources[]` entry can include an `authorization_strategies` object, keyed by operation. Every key MUST match an entry in `operations`, and clients MUST ignore keys that do not. Each value lists the effective strategies for that operation in two groups:
 
-* `one_of`: relationship-based strategies. When the array has entries, at least one must be satisfied.
+* `one_of`: relationship-based strategies. When the array has entries, at least one must be satisfied. The group is not exclusive: one or more of its strategies may satisfy it.
 * `all_of`: strategies that must all be satisfied, such as namespace-based, ownership-based and custom view-based strategies.
 
-Recognized no-op strategies, such as `NoFurtherAuthorizationRequired`, are not listed. Strategy identifiers keep the spelling and case of the configured names.
+An operation's strategies are satisfied only when both groups pass: at least one `one_of` strategy (if any are listed) and every `all_of` strategy. For example, suppose a claim set is configured with this policy for `Read`:
 
-A response reports strategies in one of three states:
+```json
+"Read": {
+  "one_of": ["RelationshipsWithEdOrgsAndPeople"],
+  "all_of": ["NamespaceBased"]
+}
+```
+
+A record then passes only when it is related to the token's education organizations and its namespace starts with one of the token's namespace prefixes.
+
+The effective strategies are the ones that apply to the operation after inheritance and overrides. The applicable nonempty claim-set override for the operation takes precedence; otherwise the nearest applicable default on the resource claim or one of its ancestors applies.
+
+Recognized no-op strategies, such as `NoFurtherAuthorizationRequired`, are not listed. Strategy identifiers keep the spelling and case of the configured names. A granted operation with no effective strategies, such as one whose strategy configuration is missing, is not open access: it stays in `operations` and has no entry in `authorization_strategies`. Empty `one_of` and `all_of` arrays are reserved for an operation whose effective strategies include at least one recognized no-op strategy and no restricting strategy.
+
+Read a resource's strategies as follows:
 
 | Response | Meaning |
 | --- | --- |
-| `authorization_strategies` is absent | The response reports no authorization strategies for the resource, for example because the server implements 1.0.0-pre1. |
-| The object is present, but an operation in `operations` has no entry | The strategies for that operation are unreported. Do not infer open access or any other policy from the omission. |
-| An operation's entry has empty `one_of` and `all_of` arrays | The server confirms that no strategy applies beyond granting the operation. |
+| `authorization_strategies` is absent or `{}` | No strategy information is reported for the resource. Neither form shows which version of this specification the server implements. |
+| The object has entries, but an operation in `operations` has no entry | The strategies for that operation are unreported, either because the server cannot classify one of its effective strategies or because it has no effective strategies. Do not infer open access or any other policy from the omission. |
+| An operation's entry has empty `one_of` and `all_of` arrays | Only recognized no-op strategies apply, such as `NoFurtherAuthorizationRequired`, so no strategy applies beyond granting the operation. |
+| An operation's entry has strategies in `one_of` or `all_of` | Those effective strategies restrict the operation, whether they are inherited from a default or set by a claim-set override. |
 
 Reported strategies describe the claim set's configured policy. They do not show that the server can apply that policy: a request can still fail when the policy cannot be applied on that request path. Whether a request succeeds also depends on the request, the stored data, and the token's education organizations, namespace prefixes and ownership.
 
