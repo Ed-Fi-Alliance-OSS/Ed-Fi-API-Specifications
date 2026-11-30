@@ -6,7 +6,7 @@
 openapi: 3.0.1
 info:
   title: Ed-Fi OAuth Token Introspection API
-  version: "1.0.0-pre1"
+  version: "1.0.0-pre2"
   description: |
     This API implements [RFC 7662](https://datatracker.ietf.org/doc/html/rfc7662) (OAuth 2.0 Token Introspection), which returns meta information surrounding a token, including the token's accessible resources.
   license:
@@ -107,6 +107,38 @@ components:
                   - "Read"
                   - "Update"
                   - "Delete"
+              authorization_strategies:
+                description: |
+                  Authorization strategies that the token's claim set applies to operations in
+                  `operations`, keyed by operation name. Each key matches an entry in
+                  `operations`. Operations on one resource can use different strategies (for
+                  example `Read`, `Update` and `ReadChanges`), so each operation is reported
+                  separately.
+
+                  A server reports an operation only when it can place every strategy configured
+                  for that operation in `one_of` or `all_of`, or recognize the strategy as a no-op
+                  such as `NoFurtherAuthorizationRequired`. Recognized no-op strategies are not
+                  listed in either array. Reported strategy identifiers keep the spelling and case
+                  of the configured strategy names.
+
+                  For a reported operation, the strategy conditions are satisfied when at least
+                  one `one_of` strategy is satisfied (when `one_of` has entries) and every
+                  `all_of` strategy is satisfied. Empty `one_of` and `all_of` arrays mean the
+                  server confirms that no strategy applies beyond granting the operation.
+
+                  An operation listed in `operations` without an entry here has unreported
+                  strategies; clients must not infer open access or any other policy from the
+                  omission. When this property is absent, the response reports no authorization
+                  strategies for the resource.
+
+                  Reported strategies describe the claim set's configured policy. They do not show
+                  that the server can apply that policy on every request path for the operation;
+                  a request can still fail when the policy cannot be applied. Whether a request
+                  succeeds also depends on the request, the stored data, and the token's education
+                  organizations, namespace prefixes and ownership.
+                type: object
+                additionalProperties:
+                  $ref: "#/components/schemas/operationAuthorizationStrategies"
         services:
           type: array
           items:
@@ -122,3 +154,22 @@ components:
                 example:
                   - "Create"
                   - "Read"
+    operationAuthorizationStrategies:
+      description: Authorization strategies that apply to one operation, grouped by how they combine.
+      type: object
+      properties:
+        one_of:
+          description: Relationship-based strategies. When the array has entries, at least one of them must be satisfied.
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+        all_of:
+          description: Strategies that must all be satisfied, such as namespace-based, ownership-based and custom view-based strategies.
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+      required:
+        - one_of
+        - all_of
