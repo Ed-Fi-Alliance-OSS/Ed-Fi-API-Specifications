@@ -292,8 +292,11 @@ components:
                   whether strategies are configured.
 
                   When this property is absent or an empty object, the response reports no
-                  authorization strategies for the resource. Neither form indicates which version
-                  of this specification the server implements.
+                  authorization strategies for the resource. When the resource lists operations,
+                  audit clients should flag every listed operation as unreported. Neither form
+                  indicates which version of this specification the server implements. An audit
+                  client cannot tell from the omission whether it received an older response or
+                  the server reported none of the resource's strategies.
 
                   Reported strategies describe the claim set's configured policy. They do not show
                   that the server can apply that policy on every request path for the operation;

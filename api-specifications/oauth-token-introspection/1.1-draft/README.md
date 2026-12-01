@@ -33,7 +33,7 @@ Read a resource's strategies as follows:
 
 | Response | Meaning |
 | --- | --- |
-| `authorization_strategies` is absent or `{}` | No strategy information is reported for the resource. Neither form shows which version of this specification the server implements. |
+| `authorization_strategies` is absent or `{}` | No strategy information is reported for the resource. When the resource lists operations, audit clients should flag every listed operation as unreported. Neither form shows which version of this specification the server implements. An audit client cannot tell from the omission whether it received an older response or the server reported none of the resource's strategies. |
 | The object has entries, but an operation in `operations` has no entry | The strategies for that operation are unreported, either because the server cannot classify one of its effective strategies or because it has no effective strategies. Do not infer open access or any other policy from the omission. |
 | An operation's entry has empty `one_of` and `all_of` arrays | Only recognized no-op strategies apply, such as `NoFurtherAuthorizationRequired`, so no strategy applies beyond granting the operation. |
 | An operation's entry has strategies in `one_of` or `all_of` | Those effective strategies restrict the operation, whether they are inherited from a default or set by a claim-set override. |
