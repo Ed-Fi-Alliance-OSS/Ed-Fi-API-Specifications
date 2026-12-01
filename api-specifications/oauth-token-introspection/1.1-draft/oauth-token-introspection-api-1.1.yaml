@@ -254,9 +254,15 @@ components:
                   separately.
 
                   Reported strategies are the operation's effective strategies for the token's
-                  claim set, after inheritance and overrides. The applicable nonempty claim-set
-                  override for the operation takes precedence; otherwise the nearest applicable
-                  default on the resource claim or one of its ancestors applies.
+                  claim set, after inheritance and overrides. For each operation, the server
+                  selects the claim set's grant on the nearest claim that grants the operation,
+                  starting at the resource claim and moving through its ancestors. A nonempty
+                  override on that grant supplies the effective strategies. Otherwise the nearest
+                  default defined for the operation applies, looked up separately, again starting
+                  at the resource claim and moving through its ancestors. An override on a farther
+                  grant does not replace an empty override on the selected grant. If default
+                  lookup is needed and finds no default, or the nearest defined default lists no
+                  strategies, the operation has no effective strategies.
 
                   A server reports an operation only when it can place every effective strategy
                   for that operation in `one_of` or `all_of`, or recognize the strategy as a

@@ -5,5 +5,5 @@ The Ed-Fi OAuth Token Introspection API implements
 Introspection). It returns meta information about a token, including the
 resources and operations the token can access.
 
-* [Version 1.0](./1.0/)
+* [Draft Version 1.0](./1.0-draft/)
 * [Draft Version 1.1](./1.1-draft/)

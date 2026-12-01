@@ -25,7 +25,7 @@ An operation's strategies are satisfied only when both groups pass: at least one
 
 A record then passes only when it is related to the token's education organizations and its namespace starts with one of the token's namespace prefixes.
 
-The effective strategies are the ones that apply to the operation after inheritance and overrides. The applicable nonempty claim-set override for the operation takes precedence; otherwise the nearest applicable default on the resource claim or one of its ancestors applies.
+The effective strategies are the ones that apply to the operation after inheritance and overrides. For each operation, the server selects the claim set's grant on the nearest claim that grants the operation, starting at the resource claim and moving through its ancestors. A nonempty override on that grant supplies the effective strategies. Otherwise the nearest default defined for the operation applies, looked up separately, again starting at the resource claim and moving through its ancestors. An override on a farther grant does not replace an empty override on the selected grant. If default lookup is needed and finds no default, or the nearest defined default lists no strategies, the operation has no effective strategies.
 
 Recognized no-op strategies, such as `NoFurtherAuthorizationRequired`, are not listed. Strategy identifiers keep the spelling and case of the configured names. A granted operation with no effective strategies, such as one whose strategy configuration is missing, is not open access: it stays in `operations` and has no entry in `authorization_strategies`. Empty `one_of` and `all_of` arrays are reserved for an operation whose effective strategies include at least one recognized no-op strategy and no restricting strategy.
 
@@ -48,4 +48,4 @@ Reported strategies describe the claim set's configured policy. They do not show
 
 ### 1.0.0-pre1
 
-* Initial draft, published as [Version 1.0](../1.0/).
+* Initial draft. See [Draft Version 1.0](../1.0-draft/).
