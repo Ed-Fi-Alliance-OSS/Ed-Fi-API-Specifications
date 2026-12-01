@@ -271,8 +271,8 @@ components:
                   strategy other than `NoFurtherAuthorizationRequired` in `one_of` or `all_of`.
                   If any other strategy cannot be classified, the operation stays in `operations`
                   and has no entry here. A granted operation with no effective strategies also
-                  remains unreported. Reported strategy identifiers keep the spelling and case of
-                  the configured strategy names.
+                  remains unreported. Report strategy identifiers in their canonical form. Each
+                  identifier appears at most once per array.
 
                   For a reported operation, the strategy conditions are satisfied when at least
                   one `one_of` strategy is satisfied (when `one_of` has entries) and every
@@ -303,7 +303,7 @@ components:
                   client cannot tell from the omission whether it received an older response or
                   the server reported none of the resource's strategies.
 
-                  Reported strategies describe the claim set's configured policy. They do not show
+                  Reported strategies describe the claim set's effective policy. They do not show
                   that the server can apply that policy on every request path for the operation;
                   a request can still fail when the policy cannot be applied. Whether a request
                   succeeds also depends on the request, the stored data, and the token's education
