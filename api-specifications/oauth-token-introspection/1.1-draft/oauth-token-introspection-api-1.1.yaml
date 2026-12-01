@@ -285,6 +285,12 @@ components:
                   access: it stays in `operations`, has no entry here, and is never reported with
                   empty arrays.
 
+                  A missing operation entry does not distinguish an operation with no effective
+                  strategies from one whose strategies the server could not fully classify. Audit
+                  clients should flag the omission for investigation. An authorized administrator
+                  can inspect the operation's effective claim-set configuration to determine
+                  whether strategies are configured.
+
                   When this property is absent or an empty object, the response reports no
                   authorization strategies for the resource. Neither form indicates which version
                   of this specification the server implements.

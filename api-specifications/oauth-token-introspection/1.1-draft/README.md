@@ -38,6 +38,8 @@ Read a resource's strategies as follows:
 | An operation's entry has empty `one_of` and `all_of` arrays | Only recognized no-op strategies apply, such as `NoFurtherAuthorizationRequired`, so no strategy applies beyond granting the operation. |
 | An operation's entry has strategies in `one_of` or `all_of` | Those effective strategies restrict the operation, whether they are inherited from a default or set by a claim-set override. |
 
+A missing operation entry does not distinguish an operation with no effective strategies from one whose strategies the server could not fully classify. Audit clients should flag the omission for investigation. An authorized administrator can inspect the operation's effective claim-set configuration to determine whether strategies are configured.
+
 Reported strategies describe the claim set's configured policy. They do not show that the server can apply that policy: a request can still fail when the policy cannot be applied on that request path. Whether a request succeeds also depends on the request, the stored data, and the token's education organizations, namespace prefixes and ownership.
 
 ## Revision history
