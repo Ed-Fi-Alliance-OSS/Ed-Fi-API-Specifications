@@ -1,4 +1,4 @@
-# Ed-Fi RFC 30c: Individual Graduation Plan (Graduation Domain)
+# Ed-Fi RFC 29c: Individual Graduation Plan (Graduation Domain)
 
 > Product: Ed-Fi Data Standard \
 > Affects: Ed-Fi Data Standard v6.2; Ed-Fi Resources API \
