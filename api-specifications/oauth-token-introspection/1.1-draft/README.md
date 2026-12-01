@@ -1,11 +1,11 @@
-# Ed-Fi OAuth Token Introspection API 1.0
+# Ed-Fi OAuth Token Introspection API 1.1
 
 > [!NOTE]
 > As a revised specification, this is still considered to be in PROPOSED status.
 
 This API implements [RFC 7662](https://datatracker.ietf.org/doc/html/rfc7662) (OAuth 2.0 Token Introspection), which returns meta information surrounding a token, including the token's accessible resources.
 
-* [OpenAPI specification](oauth-token-introspection-api-1.0.yaml)
+* [OpenAPI specification](oauth-token-introspection-api-1.1.yaml)
 
 ## Authorization strategies
 
@@ -42,10 +42,10 @@ Reported strategies describe the claim set's configured policy. They do not show
 
 ## Revision history
 
-### 1.0.0-pre2
+### 1.1.0-pre1
 
 * Added the optional `authorization_strategies` object to each `resources[]` entry (see [Authorization strategies](#authorization-strategies)). The `operations` array is unchanged, and responses without the new property still conform to the schema. Clients that reject unknown response properties need to accept the new property.
 
 ### 1.0.0-pre1
 
-* Initial draft.
+* Initial draft, published as [Version 1.0](../1.0/).

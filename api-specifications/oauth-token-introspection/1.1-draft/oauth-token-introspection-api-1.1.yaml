@@ -6,7 +6,7 @@
 openapi: 3.0.1
 info:
   title: Ed-Fi OAuth Token Introspection API
-  version: "1.0.0-pre2"
+  version: "1.1.0-pre1"
   description: |
     This API implements [RFC 7662](https://datatracker.ietf.org/doc/html/rfc7662) (OAuth 2.0 Token Introspection), which returns meta information surrounding a token, including the token's accessible resources.
   license:
