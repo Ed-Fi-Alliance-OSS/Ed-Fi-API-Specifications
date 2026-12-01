@@ -264,18 +264,23 @@ components:
                   lookup is needed and finds no default, or the nearest defined default lists no
                   strategies, the operation has no effective strategies.
 
-                  A server reports an operation only when it can place every effective strategy
-                  for that operation in `one_of` or `all_of`, or recognize the strategy as a
-                  no-op such as `NoFurtherAuthorizationRequired`. Recognized no-op strategies are
-                  not listed in either array. Reported strategy identifiers keep the spelling and
-                  case of the configured strategy names.
+                  The exact, case-sensitive identifier `NoFurtherAuthorizationRequired` is the
+                  only no-op strategy in this version, and it is omitted from both arrays. When it
+                  appears alongside another strategy, the server classifies the other strategy
+                  normally. A server reports an operation only when it can place every effective
+                  strategy other than `NoFurtherAuthorizationRequired` in `one_of` or `all_of`.
+                  If any other strategy cannot be classified, the operation stays in `operations`
+                  and has no entry here. A granted operation with no effective strategies also
+                  remains unreported. Reported strategy identifiers keep the spelling and case of
+                  the configured strategy names.
 
                   For a reported operation, the strategy conditions are satisfied when at least
                   one `one_of` strategy is satisfied (when `one_of` has entries) and every
                   `all_of` strategy is satisfied. `one_of` is not exclusive: one or more of its
-                  strategies may satisfy it. Empty `one_of` and `all_of` arrays mean the
-                  effective strategies include at least one recognized no-op strategy and no
-                  restricting strategy, so no strategy applies beyond granting the operation.
+                  strategies may satisfy it. Empty `one_of` and `all_of` arrays are returned only
+                  when the operation's effective strategy list contains
+                  `NoFurtherAuthorizationRequired` and no other strategy, so no strategy applies
+                  beyond granting the operation.
 
                   An operation listed in `operations` without an entry here has unreported
                   strategies; clients must not infer open access or any other policy from the
