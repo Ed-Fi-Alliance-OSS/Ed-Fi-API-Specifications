@@ -1,0 +1,676 @@
+# Ed-Fi RFC 29a: Course Transcript - Historical and Current-Year Collection (Student Academic Record Domain)
+
+> Product: Ed-Fi Data Standard \
+> Affects: Ed-Fi Data Standard v6.2; Ed-Fi Resources API \
+> Obsoletes: -- \
+> Obsoleted By: -- \
+> Status: Draft \
+> Author: Sayee Srinivasan (Ed-Fi Alliance)
+>
+> October 26, 2026
+
+## Synopsis
+
+This Request for Comments (RFC) includes materials that describe proposed
+revisions to the Ed-Fi Data Standard. This draft material is intended to support
+review and comment; users of this material are advised that this work is still
+under development.
+
+This RFC proposes a new parallel entity, `StudentCourseTranscript`, so that
+states can collect **both historical and current-year course transcripts through
+a single standardized model**, including edge cases, such as a multi-part course
+taken in a single term, that the current `CourseTranscript` identity cannot
+represent. Provider source systems, mainly student information systems (SIS),
+would use the API to transfer transcript data to downstream systems such as
+state data collection systems and other local operational or analytical systems.
+
+The new entity is identified by `StudentAcademicRecordReference` +
+`CourseTranscriptIdentifier`, a surrogate key supplied by the source SIS.
+`CourseAttemptResult` and `Course` stop being part of the identity and become
+required data elements. A new required descriptor, `CourseSequence`, identifies
+which part of a multi-part course a record represents. `Section` is an optional
+reference and is not part of the identity. `StudentCourseTranscript` is not a
+narrower or historical-only companion to `CourseTranscript`: it is the proposed
+transcript model for historical and current-year records alike, and it runs in
+parallel with `CourseTranscript` until implementations migrate.
+
+The proposal is targeted at Data Standard v6.2. `CourseTranscript` is left
+unchanged, so adding `StudentCourseTranscript` is additive. It is being
+published for community feedback before it is finalized, and the
+`CourseSequence` descriptor values are deliberately open pending community
+feedback.
+
+## Overview
+
+### Background: How Student Academic Record and Course Transcript Are Designed
+
+The Ed-Fi Data Standard models a student’s transcript in the Student Academic
+Record domain, in its Student Transcript subdomain. Three entities carry it, and
+the way they fit together defines the natural keys discussed in this RFC.
+
+- `StudentAcademicRecord` is the cumulative record of academic achievement for a
+  student. There is one for each student and term (session) at a school in a
+  school year, and it holds the term descriptor for that session. It also
+  carries cumulative figures such as credits earned and grade point averages; on
+  the Ed-Fi sample transcript, the semester comes from
+  `StudentAcademicRecord.TermDescriptor`, and term and cumulative GPAs come from
+  `StudentAcademicRecord.GradePointAverage`.
+- `CourseTranscript` hangs off the `StudentAcademicRecord`: there is a
+  `CourseTranscript` for each course taken. The Ed-Fi documentation describes it
+  as the final record of a student’s performance in their courses at the end of
+  a semester or school year. It is a rolled-up, course-level record and not a
+  section-level one. It references the `Course` and carries the attempt result,
+  credits attempted and earned, final letter and numeric grades, the grade level
+  when taken, the method credit was earned, repeat code, academic subjects and
+  credit categories. It also has an optional reference to an external education
+  organization, used for partial information about academic work transferred
+  from elsewhere, and an optional `PartialCourseTranscriptAwards` array
+  (available since Data Standard v3.3-b).
+- `Course` is the catalog entry for a course, identified by an education
+  organization and a course code. On the sample transcript, the course code and
+  course title are read through the transcript’s course reference, the grade
+  comes from `CourseTranscript.FinalLetterGradeEarned`, and the credits from
+  `CourseTranscript.EarnedCredits`.
+
+The natural keys are:
+
+| **Entity**              | **Natural key (DS 6.1)**                                                     | **Notes**                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `StudentAcademicRecord` | Student + school (education organization) + school year + term               | One per student and term. Holds the term descriptor for the session.                                                         |
+| `Course`                | Education organization + course code                                         | The credit-bearing course reference.                                                                                         |
+| `CourseTranscript`      | `CourseAttemptResult` + `StudentAcademicRecordReference` + `CourseReference` | The record reference supplies the student, school, school year and term. `Course` is part of the identity. `Section` is not. |
+
+Because `Course` is part of the identity and the term arrives through the
+`StudentAcademicRecord`, a `CourseTranscript` record is effectively identified
+by **Student + Term + Course** (plus attempt result), within a school and school
+year. For example, the Fall Semester 2019-2020 `StudentAcademicRecord` for a
+student has one `CourseTranscript` for each course the student took that
+semester.
+
+`StudentCourseTranscript` keeps this design. It still hangs off the
+`StudentAcademicRecord`, still references `Course`, and still carries the same
+credits, grades and descriptors. This RFC changes what identifies a record and
+adds a course sequence, and it does not narrow what the entity is for: it is
+proposed as the transcript model for historical and current-year records alike.
+
+The Ed-Fi documentation describes the Student Transcript model as a standard for
+collecting both historical and current year student transcripts.
+
+Related Ed-Fi documentation: [Student Academic Record Domain -
+Overview](https://docs.ed-fi.org/reference/data-exchange/data-standard/model-reference/student-academic-record-domain/overview),
+[Entities, References, and
+Descriptors](https://docs.ed-fi.org/reference/data-exchange/data-standard/model-reference/student-academic-record-domain/entities-references-and-descriptors)
+and [Best
+Practices](https://docs.ed-fi.org/reference/data-exchange/data-standard/model-reference/student-academic-record-domain/best-practices).
+
+### Why the Current Identity Needs to Change
+
+That identity works for current-year data, which has complete course, term and
+section information in the local system. It does not hold for the cases states
+now need to collect:
+
+- **Multi-part courses in a single term.** English 12 Part 1 and Part 2 can both
+  fall inside the same academic term. Both parts share the same student, course
+  and term, so the second record risks overwriting the first. Indiana districts
+  invent “mini-terms”, South Carolina invents a new course code per part, and
+  Texas extends the key with section.
+- **Historical records.** SIS vendors report that course is missing when no
+  state or local catalog exists and that term is invented by hand for historical
+  and transfer records. This RFC treats a real section as never existing for
+  historical records. Districts and vendors then fabricate courses, terms or
+  sections to satisfy the model, which has been happening for six to seven
+  years. Montana and Nebraska have no state course codes at all.
+- **Vendor key rigidity.** PowerSchool and Infinite Campus both told us that
+  adding a new key element for every multi-part course puts rigidity on every
+  district and vendor. Both proposed an identifier supplied by the source system
+  instead.
+
+### The Proposal in Brief
+
+This RFC takes the surrogate-key direction. The identity becomes
+`StudentAcademicRecordReference` + `CourseTranscriptIdentifier`. The attempt
+result, course and course sequence stay on every record as required data, so
+consumers can rely on them. `Section` stays an optional reference. Because
+course, term and section stop being identity, one model can carry a current-year
+record from a district’s SIS and a historical or transfer record from a prior
+year or another state.
+
+This RFC does not change `StudentAcademicRecord`, `Course`, `Section`,
+`CourseTranscript` or the `Grade` endpoint. The `Grade` endpoint and the Grades
+and Report Card model capture score information for sections for a grading
+period, which is a different purpose from the transcript.
+
+## Use Cases
+
+States need both historical and current-year transcripts, not just one or the
+other. The community needs Ed-Fi to accommodate all transcriptable data,
+including historical and current transcripts. Anything that belongs on a
+student’s transcript (“transcriptable” data) needs to be collectable. If the
+standard cannot support this, states will build custom solutions; Indiana has
+said it may build a custom API if Ed-Fi does not support its needs. A model that
+cleanly supports only current-year transcripts cannot serve all three connected
+needs below at once.
+
+### Graduation Requirements
+
+Determining whether a student has satisfied every required credit means seeing
+the student’s complete K-12 record, not just the current year. The existing
+`CreditCategory` descriptor on the transcript exists so that implementations can
+sum credits toward graduation plans and other benchmarks such as college
+entrance requirements. Its value depends on the transcript being complete.
+
+### School -> Postsecondary -> Workforce Initiatives
+
+Tracking a student’s full academic trajectory as the student moves from K-12
+into college and the workforce depends on the same complete history.
+
+### Student Transcript Portability
+
+A student’s record needs to travel intact and complete when the student
+transfers between districts, states, or into postsecondary systems. Ed-Fi’s own
+best-practice guidance for transfer students notes that the incoming course
+records are often tied to schools and districts that are not present in the new
+data store, so the required course reference may be missing.
+
+### Who Collects What Today
+
+The SEA workgroup poll on Course Transcript collection scope shows that states
+collect different depths of data:
+
+| **Response**                         | **States**                                                                                                                                                                                                              |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current year only (5)                | AZ, DE, IN (wants to expand to multi-year in the future), NE (wants to expand to multi-year next year), TX                                                                                                              |
+| Multi-year, current + historical (3) | MI (collects all years), UT (collects all years; confirmed on a monthly call), WI (multi-year transcripts for research needs, not for state accountability; see note below)                                             |
+| Not collecting this resource (1)     | KS                                                                                                                                                                                                                      |
+| Unknown or unconfirmed scope (4)     | MN (no response received yet), TN (collecting; number of years not specified), SC (collecting; believed multi-year per a requirements document, not directly confirmed), VT (collecting; number of years not specified) |
+
+**Wisconsin.** WI collects multi-year course transcripts for its research needs,
+not for state accountability. For state accountability, WI collects data through
+the Ed-Fi `Grade` endpoint (grades 9-12).
+
+### The Indiana Split-Course Edge Case
+
+A student takes English 12 - Part 1 and English 12 - Part 2, which together form
+a year-long course. Both parts occur within one academic term, and the data
+model ties earned credits to terms. Under a key of Student + Term + Course,
+there is no clear way to capture credits for both parts in the same term. Each
+state has found a different workaround, none of them modeled:
+
+- **Indiana invents a term.** Districts create an additional “mini-term” session
+  so Part 2 gets its own record. This works, but depends on every district and
+  vendor agreeing on what a mini-term means. Tennessee does the same with
+  artificial terms such as mini-fall, mini-spring and mini-term A/B.
+- **Texas extends the model.** The TEA PEIMS extension, `CourseTranscriptExt`,
+  links back to Course, Section and StudentAcademicRecord, and tags each part
+  with a `CourseSequence` descriptor (code set C135) and a `CourseAttemptResult`
+  descriptor (code set C136).
+- **South Carolina invents a course.** Districts add a new course code per part,
+  for example “English 12 - Part 2”. The course catalog then grows with codes
+  that do not represent distinct curriculum, so governance and reporting can get
+  muddied over time. South Carolina acknowledges this is incorrect.
+
+Three states, three levers: Indiana invents a Term, Texas extends the key with
+Section, and South Carolina invents a Course. This RFC gives each part its own
+record without inventing any of the three.
+
+### Other Edge Cases
+
+- **Transfer credit.** Term is mapped, but no real section ever exists, and the
+  receiving district may have no section to assign.
+- **Credit recovery and retakes.** A student may be enrolled in two sections of
+  the same course at the same time, or may retake one part of a multi-part
+  course. New Mexico, for example, works around this by pointing multiple local
+  courses at the same state course.
+
+## Model
+
+The following entity-relationship diagrams use GitHub-supported Mermaid syntax.
+
+### Current Model (DS 6.1)
+
+```mermaid
+erDiagram
+    StudentAcademicRecord["StudentAcademicRecord (Current DS 6.1)"] {
+        reference Student "I"
+        reference School "I"
+        integer SchoolYear "I"
+        descriptor Term "I"
+        unchanged AllOtherElements "remain (e.g. GradePointAverage collection)"
+    }
+
+    Course["Course (Current DS 6.1)"] {
+        reference EducationOrganization "I"
+        string CourseCode "I"
+        unchanged AllOtherElements "remain"
+    }
+
+    CourseTranscript["CourseTranscript (Current DS 6.1)"] {
+        descriptor CourseAttemptResult "I"
+        reference StudentAcademicRecord "I"
+        reference Course "I - Course is part of the identity"
+        decimal EarnedCredits "R"
+        decimal AttemptedCredits "O"
+        descriptor AttemptedCreditType "O"
+        decimal AttemptedCreditConversion "O"
+        descriptor EarnedCreditType "O"
+        decimal EarnedCreditConversion "O"
+        descriptor WhenTakenGradeLevel "O"
+        descriptor MethodCreditEarned "O"
+        string FinalLetterGradeEarned "O"
+        decimal FinalNumericGradeEarned "O"
+        descriptor CourseRepeatCode "O"
+        string CourseTitle "O"
+        string AlternativeCourseCode "O"
+        string AlternativeCourseTitle "O"
+        reference ExternalEducationOrganization "O"
+        string ExternalEducationOrganizationNameOfInstitution "O"
+        descriptor AcademicSubjects "OC"
+        descriptor CreditCategories "OC"
+        object EarnedAdditionalCredits "OC"
+        object PartialCourseTranscriptAwards "OC"
+    }
+
+    StudentAcademicRecord ||--o{ CourseTranscript : "has"
+    Course ||--o{ CourseTranscript : "taken as"
+```
+
+> [!NOTE] All `CourseTranscript` elements are shown; the other entities show
+> their identity elements only. **Notation:** `I` = identity / natural key · `R`
+> = required · `O` = optional · `C` = array/collection · `object` = custom
+> object ("common" in MetaEd).
+
+### Proposed Model (DS 6.2)
+
+```mermaid
+erDiagram
+    StudentAcademicRecord ||--o{ StudentCourseTranscript : has
+    Course ||--o{ StudentCourseTranscript : "taken as"
+    Section o|--o{ StudentCourseTranscript : "taken in optionally"
+
+    StudentAcademicRecord {
+        reference Student "I"
+        reference SchoolReference "I"
+        int SchoolYear "I"
+        descriptor Term "I"
+       unchanged OtherElements "remain"
+    }
+
+    Course {
+        reference EducationOrganization "I"
+        string CourseCode "I"
+       unchanged OtherElements "remain"
+    }
+
+    Section {
+        string SectionIdentifier "I"
+       unchanged OtherElements "remain"
+    }
+
+    StudentCourseTranscript {
+        reference StudentAcademicRecord "I"
+        string CourseTranscriptIdentifier "🟩 I - NEW identity"
+        descriptor CourseAttemptResult "🟨 R - CHANGED (was I)"
+        reference Course "🟨 R - CHANGED (was I)"
+        descriptor CourseSequence "🟩 R - NEW"
+        decimal EarnedCredits "R"
+        reference Section "O"
+        decimal AttemptedCredits "O"
+        descriptor AttemptedCreditType "O"
+        decimal AttemptedCreditConversion "O"
+        descriptor EarnedCreditType "O"
+        decimal EarnedCreditConversion "O"
+        descriptor WhenTakenGradeLevel "O"
+        descriptor MethodCreditEarned "O"
+        string FinalLetterGradeEarned "O"
+        decimal FinalNumericGradeEarned "O"
+        descriptor CourseRepeatCode "O"
+        string CourseTitle "O"
+        string AlternativeCourseCode "O"
+        string AlternativeCourseTitle "O"
+        reference ExternalEducationOrganization "O"
+        string ExternalEducationOrganizationNameOfInstitution "O"
+        descriptor AcademicSubjects "OC"
+        descriptor CreditCategories "OC"
+        object EarnedAdditionalCredits "OC"
+        object PartialCourseTranscriptAwards "OC"
+    }
+```
+
+> [!NOTE] `StudentAcademicRecord`, `Course` and `Section` are existing entities
+> and are not changed by this RFC; their identity fields are abbreviated.
+
+A student academic record has **0..**\* course transcript records. Each record
+references one course and one course sequence, and optionally one section. All
+`StudentCourseTranscript` elements are shown; the other entities show their
+identity elements only.
+
+`StudentCourseTranscript` will go into the `Student Academic Record` domain, and
+into the `Teaching and Learning` domain.
+
+### Design Principle: Identity Identifies, Data Describes
+
+Today, course, term and (in some states) section all do double duty: they
+describe the record, and they are also what makes it unique. When any of them is
+missing or has to be invented, the record cannot be sent, or two records
+collide. In `StudentCourseTranscript`, identity is carried by the SIS’s own
+record identifier, and course, attempt result and course sequence are data that
+describe the record. Because the SIS owns the identifier, no district has to
+fabricate a course, a term or a section to make a record unique.
+
+### StudentCourseTranscript
+
+`StudentCourseTranscript` is a parallel entity to `CourseTranscript`, in the way
+the Finance domain ran parallel models. It leaves `CourseTranscript` unchanged
+so that implementations can test and migrate gradually. It is not a restricted
+or historical-only view beside a system of record: it is the proposed transcript
+model for historical and current-year records alike, and the two entities run in
+parallel until implementations migrate. It carries a surrogate identifier from
+the source SIS, `CourseTranscriptIdentifier`, which combines with
+`StudentAcademicRecordReference` to form the identity. The natural-key elements
+are kept as data rather than dropped:
+
+- `CourseAttemptResult` moves from the key to required data. It is derived from
+  credits and grades, so it is not a good identifier.
+- `Course` is required on every record and is no longer identity-bearing.
+- `CourseSequence` is a new, required descriptor. It identifies which part of a
+  multi-part course a record represents, so each part has its own record with
+  its own credits and grade, with no averaging. It is a descriptor and not a
+  number, so a state can define the values it needs.
+- `Section` stays optional, because it is present for some current-year records
+  and never real for historical records.
+
+#### Identity
+
+| Field                        | Type      | Description                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StudentAcademicRecord`      | Reference | The student academic record for the school, school year and term in which the course was taken. It identifies the student, the school, the school year and the term. Existing reference, unchanged. Term is carried through this reference.                                                                                                                                 |
+| `CourseTranscriptIdentifier` | String    | A surrogate identifier for the course transcript record, generated and maintained by the source SIS. New field, part of the identity. It must remain stable across submissions: changing it makes the receiving system treat the record as a new one and creates duplicates. Each SIS maintains its own identifier space, and no reconciliation across systems is expected. |
+
+#### Properties
+
+| Field                                                                             | Type              | Required | Description                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------------------- | ----------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CourseAttemptResult`                                                             | Descriptor        | Required | The result from the student’s attempt to take the course, for example Pass, Fail, Incomplete or Withdrawn. Existing field; moved from the identity to required data.                                                                                                                     |
+| `Course`                                                                          | Reference         | Required | The course the student took. Existing field; no longer part of the identity. It can be a reference to a course that does not exist in the current data context.                                                                                                                          |
+| `CourseSequence`                                                                  | Descriptor        | Required | Which part of a multi-part course this record represents, for example Part 1 or Part 2 of a course taken in two parts. New descriptor. A value is required on every record. The allowed values, including the value for single-part courses or an unknown part, are still to be defined. |
+| `Section`                                                                         | Reference         | Optional | The section in which the student took the course. Optional and not part of the identity. A real section never exists for historical records.                                                                                                                                             |
+| `EarnedCredits`                                                                   | Decimal           | Required | The number of credits the student earned in the course. Existing field, unchanged. For a multi-part course, each part carries its own earned credits.                                                                                                                                    |
+| `AttemptedCredits`                                                                | Decimal           | Optional | The number of credits the student attempted in the course. Existing field, unchanged.                                                                                                                                                                                                    |
+| `AttemptedCreditType`                                                             | Descriptor        | Optional | The type of credits or units of value attempted. Existing field, unchanged.                                                                                                                                                                                                              |
+| `AttemptedCreditConversion`                                                       | Decimal           | Optional | Conversion factor that transforms attempted credits to the standard credit unit used by the education organization. Existing field, unchanged.                                                                                                                                           |
+| `EarnedCreditType`                                                                | Descriptor        | Optional | The type of credits or units of value earned. Existing field, unchanged.                                                                                                                                                                                                                 |
+| `EarnedCreditConversion`                                                          | Decimal           | Optional | Conversion factor that transforms earned credits to the standard credit unit. Existing field, unchanged.                                                                                                                                                                                 |
+| `WhenTakenGradeLevel`                                                             | Descriptor        | Optional | The student’s grade level at the time the course was taken. Existing field, unchanged.                                                                                                                                                                                                   |
+| `MethodCreditEarned`                                                              | Descriptor        | Optional | The method by which the credits were earned, for example classroom, examination or transfer. Existing field, unchanged.                                                                                                                                                                  |
+| `FinalLetterGradeEarned`                                                          | String            | Optional | The final letter grade earned by the student in the course. Existing field, unchanged. For a multi-part course, each part carries its own grade.                                                                                                                                         |
+| `FinalNumericGradeEarned`                                                         | Decimal           | Optional | The final numeric grade earned by the student in the course. Existing field, unchanged.                                                                                                                                                                                                  |
+| `CourseRepeatCode`                                                                | Descriptor        | Optional | Indicates that the course has been repeated by the student and how the repeat is computed in the student’s academic grade average. Existing field, unchanged.                                                                                                                            |
+| `CourseTitle`, `AlternativeCourseTitle`, `AlternativeCourseCode`                  | String            | Optional | Descriptive course name and an alternate title or code. These help when the course is a local or historical course that is not in a state catalog. Existing fields, unchanged.                                                                                                           |
+| `ExternalEducationOrganization`, `ExternalEducationOrganizationNameOfInstitution` | Reference, String | Optional | The external education organization, or its name, where the course was taken. The Ed-Fi documentation describes the reference as a way to represent partial information about past academic work transferred from an external organization. Existing fields, unchanged.                  |
+| `AcademicSubjects`                                                                | Descriptor array  | Optional | The academic subjects associated with the record. Multiple subject areas may appear on a single record. Existing collection, unchanged.                                                                                                                                                  |
+| `CreditCategories`                                                                | Descriptor array  | Optional | Categorizations of the credits awarded, used to sum credits toward graduation plans or other benchmarks. Existing collection, unchanged.                                                                                                                                                 |
+| `EarnedAdditionalCredi``ts`                                                       | Object array      | Optional | Additional credit types and amounts earned. Existing collection, unchanged.                                                                                                                                                                                                              |
+| `PartialCourseTranscriptAwards`                                                   | Object array      | Optional | Existing collection. Whether it carries into `StudentCourseTranscript` is still open.                                                                                                                                                                                                    |
+
+### Changes from the Current Model
+
+| Element                      | Current (DS 6.1 `CourseTranscript`)                                                                                         | Proposed (DS 6.2 `StudentCourseTranscript`)                     |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Primary key                  | `CourseAttemptResult` + `StudentAcademicRecordReference` + `CourseReference` (Student + Term + Course, plus attempt result) | `StudentAcademicRecordReference` + `CourseTranscriptIdentifier` |
+| `CourseTranscriptIdentifier` | Did not exist                                                                                                               | New, required, part of the key                                  |
+| `CourseAttemptResult`        | Required, part of the key                                                                                                   | Required, not part of the key                                   |
+| `Course`                     | Required, part of the key                                                                                                   | Required, not part of the key                                   |
+| `CourseSequence`             | Did not exist                                                                                                               | New, required descriptor, not part of the key                   |
+| `Section`                    | Not part of the key                                                                                                         | Optional, not part of the key                                   |
+| Term                         | Part of the key through the `StudentAcademicRecord`                                                                         | Part of the `StudentAcademicRecord` reference (no change)       |
+
+### Worked Example: English 12 in the Same Term
+
+Under this proposal, the Indiana case becomes two records in the same term with
+different identifiers and different course sequence values. No mini-term,
+invented course code or fabricated section is needed:
+
+| `CourseTranscriptIdentifier` | `Course`   | Term (via `StudentAcademicRecord`) | `CourseSequence` | `EarnedCredits` | Grade |
+| ---------------------------- | ---------- | ---------------------------------- | ---------------- | --------------- | ----- |
+| (SIS record ID 1)            | English 12 | Fall Semester                      | Part 1           | 1               | 3.67  |
+| (SIS record ID 2)            | English 12 | Fall Semester                      | Part 2           | 1               | 3.00  |
+
+### New Descriptor: CourseSequence
+
+| Descriptor       | Notes                                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CourseSequence` | Identifies which part of a multi-part course a transcript record represents. The values, and the value used when a course is not multi-part or the part is unknown, are still to be defined. |
+
+### Naming Conventions
+
+`CourseTranscriptIdentifier` follows the “local identifier” approach proposed by
+PowerSchool and the surrogate-key approach proposed by Infinite Campus, in which
+an identifier supplied by the source system is the record’s disambiguating
+reference. `CourseSequence` matches the name of the descriptor Texas already
+uses on its `CourseTranscriptExt` extension (code set C135) and of the element
+in Approach 1. `StudentCourseTranscript` follows the `Student…` naming of other
+student-level records and distinguishes the new entity from the existing
+`CourseTranscript` while both exist.
+
+## Discovery Work: How We Got Here
+
+Before landing on this proposal, the workgroup examined the Indiana edge case,
+the Texas and South Carolina implementations, and the alternatives below. They
+are recorded here for completeness.
+
+### Approach 2A: Vendor-Supplied Surrogate Key, Course Optional
+
+Synthesized from PowerSchool’s local-identifier proposal and Infinite Campus’s
+surrogate-key proposal. The key is `StudentAcademicRecordReference` +
+`CourseTranscriptIdentifier`. `CourseAttemptResult` is required data, not part
+of the key. **Course reference and Section are both optional**, and
+`CourseSequence` is optional. It reconciles PowerSchool (Course and Term
+required, Section optional, local ID) and Infinite Campus (surrogate key,
+everything else optional). It was previously marked preferred. Its advantage is
+that it never forces a fabricated course for historical or transfer records, and
+Skyward and Jupiter Education noted that an optional course is less work for
+vendors.
+
+This RFC moves 2A to Discovery Work. It differs from the proposal in that 2A
+allows a record with no course and no course sequence. It is the approach to
+revisit if the community finds that course cannot be required on every record.
+
+### Approach 1: Add CourseSequence to the Key
+
+Give each part of a split course its own full `CourseTranscript` record,
+disambiguated by a new `CourseSequence` element added to the primary key
+alongside Course and Term. Sample data: `CourseSequence` 1 and 2, same Fall
+Semester term. This was the most widely discussed approach, and Texas has used
+course sequence descriptors for more than 20 years.
+
+**Not preferred by SIS vendors.** PowerSchool and Infinite Campus both said they
+do not prefer it: it requires every district and vendor to populate a new key
+element for every multi-part course, which is the key rigidity they pushed back
+on, and Course and Term remain in the key. This RFC keeps the sequence concept
+but as a required data element, outside the key.
+
+### Approach 3: Use PartialCourseTranscriptAwards
+
+Use the existing optional array on `CourseTranscript`, available since Data
+Standard v3.3-b. Its child records are keyed by Part Number + AwardDate and
+carry earned credits, award date, method of credit earned, numeric grade and
+letter grade. The Ed-Fi best-practice guidance describes it as a way for
+students who take multiple parts of the same course within the same term to
+track multiple grades and credits within the same session, a common case for
+online schools, with the same course code and term for each part.
+
+**Not preferred for this need.** The parent’s own `EarnedCredits`,
+`NumericGradeEarned` and `LetterGradeEarned` would have to become an average or
+roll-up of the children. States told us they need each part’s credit and grade
+to stay distinct, not blended into one figure. South Carolina rejected it for
+this reason.
+
+### Approach 4: Separate Course Codes per Part
+
+South Carolina’s current practice. It grows the course catalog with codes that
+are not distinct curriculum, and South Carolina acknowledges it is incorrect.
+
+### SIS Vendor Input
+
+- **PowerSchool** confirmed the gap. In `CourseTranscript` today, the key is
+  student + course + term descriptor, and Section is present but not part of the
+  key. For transfer credits, term is mapped, but no real section ever exists.
+  PowerSchool proposed two fixes. **Proposal A (local identifier):** keep Course
+  and Term required, keep Section optional, and add a vendor-supplied local ID
+  as the disambiguating reference. **Proposal B (a nested array holding each
+  term’s grade and credit):** very similar to `PartialCourseTranscriptAwards`,
+  and not a viable path.
+- **Infinite Campus** described the same pain: course is missing when no state
+  or local catalog exists, term is invented by hand for historical and transfer
+  records, and section is never real for transfer credit (this RFC treats a real
+  section as never existing for historical records generally). It proposed a
+  surrogate key: expose the system-generated internal primary key of each course
+  transcript record as the Ed-Fi identifier, and relax Course, Term and Section
+  to optional identity elements. Two other ideas were rejected: Jupiter Ed’s
+  optional-Section idea, and Texas’s Completion Indicator, because neither
+  solves the underlying key conflict. Infinite Campus also noted that a required
+  course is not universal, since Montana and Nebraska have no state course codes
+  at all.
+- **Skyward** generates course transcripts dynamically from its grading module
+  rather than from a dedicated transcript table, and raised that calculating
+  course attempt result requires credits taken, credits earned and the final
+  grade, which is a burden when it is part of the key.
+
+### Other Alternatives Raised
+
+- **Grade endpoint instead of CourseTranscript** (Infinite Campus). The `Grade`
+  endpoint requires a student section association, currently lacks a
+  credits-earned field and GPA, and risks duplicate data if used together with
+  the course transcript. The `Grade` endpoint captures a grade for a section and
+  grading period, while the transcript carries the credits and final result for
+  a course.
+- **Academic Subject instead of Course** (Infinite Campus). Academic subject is
+  more stable over time, but it lacks the governance of course; states need
+  API-level validation, not just downstream validation.
+- **Section in the key** (Texas extension). Texas uses section in its identity
+  for concurrent enrollment and for downstream validations. It complicates
+  transfer credit and would force fake sections for historical records.
+- **Nested term array** (PowerSchool Proposal B). Equivalent to the partial
+  awards pattern and not viable.
+
+## Compatibility & Migration
+
+The identity of the new entity is summarized below:
+
+| Entity                          | DS 6.1 key                                                                   | Proposed DS 6.2 key                                             |
+| ------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `CourseTranscript`              | `CourseAttemptResult` + `StudentAcademicRecordReference` + `CourseReference` | Unchanged during the parallel period                            |
+| `StudentCourseTranscript` (new) | --                                                                           | `StudentAcademicRecordReference` + `CourseTranscriptIdentifier` |
+
+- `StudentCourseTranscript` is a **parallel entity**: it runs alongside
+  `CourseTranscript` until implementations migrate to it. `CourseTranscript` is
+  not changed by this RFC, so existing implementations are not affected and can
+  migrate when ready. Data Standard 6.1 is already released and does not change.
+- Implementations that adopt `StudentCourseTranscript` must populate a
+  `CourseTranscriptIdentifier` for each record, typically the SIS’s internal
+  record identifier, and keep it stable across submissions.
+- `CourseAttemptResult` and `Course` change from identity elements to required
+  data elements. They must still be sent on every record.
+- `CourseSequence` is a new required descriptor and must be sent on every
+  record. The value to send for a single-part course, or for historical data
+  where the part is unknown, is still to be defined.
+- `Section` is optional on every record. Elements that already existed on
+  `CourseTranscript` keep their meaning.
+- `StudentAcademicRecord` is unchanged.
+
+## Implementation Guidance
+
+**Surrogate key.** The SIS generates and owns the `CourseTranscriptIdentifier`,
+and it must be stable for the life of the record. Vendors that generate
+transcripts dynamically, for example from a grading module, will need a way to
+assign stable identifiers. Districts that change section identifiers after
+courses have occurred already create orphan and duplicate records, and the same
+discipline is expected here. When a student transfers, no reconciliation of
+identifiers occurs across systems: each system uses its own identifiers.
+
+**Validation tiers.** Tier 1 (API) enforces identity uniqueness and the required
+elements: `StudentAcademicRecord`, `CourseTranscriptIdentifier`,
+`CourseAttemptResult`, `Course`, `CourseSequence` and `EarnedCredits`. Tier 2
+(state) enforces state-specific rules, such as validating course against a
+current-year or historical course catalog, requiring a real course sequence
+value for current-year data (Texas, for example, relies on course sequence and
+course attempt result for readiness reporting), and distinguishing historical
+from current-year courses. This lets a state be strict about current-year data
+and lenient about historical data under one model.
+
+**Course reference for historical and transfer records.** Ed-Fi’s best-practice
+guidance for transfer students recommends one of two solutions when the course
+does not exist in the current data context: use an equivalent course code found
+in the current context, with the receiving district or school as the education
+organization, or let the course code not resolve. Since Data Standard 3.2,
+certain references can be “potentially logical” only, meaning the entity
+referred to may not exist in the current context, and this applies to
+`CourseTranscript.CourseCode`. Wisconsin and Nebraska have both disabled hard
+referential integrity for the course reference in production, and Nebraska
+removed the foreign key. Whether the same approach should apply to
+`StudentCourseTranscript` is still open.
+
+**Historical data.** Historical and transfer records may lack a term, section or
+valid course. Vendors may populate the default values to be defined for
+`CourseSequence` rather than fabricate a part number. Districts do not need to
+invent mini-terms, course codes or sections.
+
+**Collection depth.** Vendors differ in how much history they send, for example
+four years versus the current year only. Michigan asks vendors to send all years
+of a student’s transcript each year, which creates duplicates year to year but
+simplifies the data pool, and four of five Michigan SIS vendors can send this
+way. Agencies should confirm that each vendor meets the depth the state
+requires.
+
+**Release and migration.** The change is targeted at Data Standard v6.2. Adding
+a parallel entity is additive, both entities run in parallel until
+implementations have migrated, and creating a v6.2 with a new model name was one
+of the release options the workgroup discussed. The ODS/API team needs at least
+one month after the data standard is complete, and if an ODS/API release is
+needed by January, the data standard must be complete by December. The ODS/API
+team must sign off that the changes work before the work is called a data
+standard. The proposal goes through architectural review, the Technical Advisory
+Group, RFC community discussion and community feedback before implementation.
+
+## Timeline
+
+- **Target release:** DS v6.2.
+- **Community:** open for feedback now; presentation date to be confirmed.
+
+## How to Respond
+
+Please comment with your implementation context (state, district or vendor;
+whether you collect current-year, historical or both; and how you handle
+multi-part courses today, including any extensions) and your feedback on the
+proposal. Your feedback will shape the final RFC submitted to the governance
+process.
+
+## Glossary
+
+- **Course sequence**: Which part of a multi-part course a transcript record
+  represents, for example Part 1 or Part 2. Modeled here as the `CourseSequence`
+  descriptor.
+- **Descriptor**: A reference to a value drawn from an extensible, namespaced
+  code list. Unlike a fixed `Enumeration`, an implementation can add new
+  Descriptor values without a change to the Data Standard itself.
+- **Natural key**: An identity made up of the business values of a record (for
+  `CourseTranscript` today: `CourseAttemptResult` +
+  `StudentAcademicRecordReference` + `CourseReference`).
+- **Parallel entity** : A new entity introduced beside an existing one, so that
+  the existing entity is unchanged and implementations can run both and migrate
+  when ready. The new entity is not a restricted view of the existing one.
+- **Potentially logical reference**: A reference whose target may not exist in
+  the current data context and is only a logical reference. Ed-Fi introduced the
+  notion in Data Standard 3.2 and applies it to `CourseTranscript.CourseCode`.
+- **Reference**: An object containing the natural key (identity) values of
+  another resource, used to link one entity to another without embedding that
+  resource’s own data.
+- **Surrogate key**: An identifier that is generated by the source system and
+  carries no business meaning. Here, `CourseTranscriptIdentifier` is the SIS’s
+  own record identifier for the course transcript record.
+- **Tier 1 / Tier 2 validation**: Tier 1 is validation enforced by the API
+  (identity and required elements). Tier 2 is validation applied by a state on
+  top of that, for state-specific rules.
+- **Transcriptable**: Data that belongs on a student’s transcript. The
+  community needs Ed-Fi to accommodate all transcriptable data, including
+  historical and current transcripts.
