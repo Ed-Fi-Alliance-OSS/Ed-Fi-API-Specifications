@@ -1,13 +1,13 @@
-# Ed-Fi RFC 29a: OpenStaffPosition & Requisition Model Changes (Staff Domain)
+# Ed-Fi RFC 30a: OpenStaffPosition & Requisition Model Changes (Staff Domain)
 
-Product: Ed-Fi Data Standard \
-Affects: Ed-Fi Data Standard v7.0 \
-Obsoletes: -- \
-Obsoleted By: -- \
-Status: Published \
-Author: Maria Ragone
-
-September 10, 2026
+> Product: Ed-Fi Data Standard \
+> Affects: Ed-Fi Data Standard v7.0 \
+> Obsoletes: OpenStaffPosition and Requisition models as defined in prior Data Standard versions (no RFC available) \
+> Obsoleted By: -- \
+> Status: Published \
+> Author: Maria Ragone
+> 
+> September 10, 2026
 
 ## Synopsis
 
