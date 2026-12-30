@@ -1,27 +1,20 @@
-#  Ed-Fi RFC 30b: Data Standard v6.2 — Education Organization Categories, Responsible Contact, and Survey Response Values
+# Ed-Fi RFC 29b: Data Standard v6.2 — Education Organization Categories, Responsible Contact, and Survey Response Values
 
-| Field | Value |
-|---|---|
-| RFC number | 30b |
-| Status | Draft for community review |
-| Product | Ed-Fi Data Standard |
-| Author | Maria Ragone |
-| Date | Nov 17, 2026 |
-| Obsolete by |  |
-| Target release | Data Standard v6.2 |
-| Change type | Additive or constraint-relaxing; non-breaking |
-| Related roadmap items | [#89: Make `educationOrganizationCategories` optional](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/issues/89); [#151: Responsible Contact for Special Education](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/issues/151); [#146: SurveyQuestionResponse NumericResponse](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/issues/146); [#166: Data Standard v6.2](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/issues/166) |
-
-> [!NOTE]
-> The Ed-Fi Alliance welcomes comments, questions, implementation examples, and concerns. Please identify the proposal number in each comment.
-> **Notation:** `I` = identity / natural key · `R` = required · `O` = optional · `C` = array/collection · `object` = custom object ("common" in MetaEd). 
+> Product: Ed-Fi Data Standard \
+> Affects: Ed-Fi Data Standard v6.2; Ed-Fi Resources API \
+> Obsoletes: -- \
+> Obsolete by: -- \
+> Status: Draft \
+> Author: Maria Ragone
+>
+> Nov 17, 2026
 
 ## 1. Synopsis
 
 This RFC proposes three non-breaking changes for Data Standard v6.2:
 
-1. Change the `educationOrganizationCategories` collection from required to optional on the EducationOrganization abstract entity.  Impact carried to subclass domain entities: `StateEducationAgency`, `LocalEducationAgency`, `School`, and `EducationServiceCenter`.
-2. Add explicit, time-bound contact responsibility modeling for Special Education, including a `ContactResponsibility` optional collection object (common in MetaEd) on `StudentSpecialEducationProgramAssociation` ;  a corresponding `StudentIEPContactResponsibility` association for the Special Education Data Model (SEDM), and a non-dated responsibility descriptor collection on `StudentContactAssociation` for broader program uses.
+1. Change the `educationOrganizationCategories` collection from required to optional on the EducationOrganization abstract entity. Impact carried to subclass domain entities: `StateEducationAgency`, `LocalEducationAgency`, `School`, and `EducationServiceCenter`.
+2. Add explicit, time-bound contact responsibility modeling for Special Education, including a `ContactResponsibility` optional collection object (common in MetaEd) on `StudentSpecialEducationProgramAssociation` ; a corresponding `StudentIEPContactResponsibility` association for the Special Education Data Model (SEDM), and a non-dated responsibility descriptor collection on `StudentContactAssociation` for broader program uses.
 3. Remove the business-rule maximum of 100 from `SurveyQuestionResponseValue.NumericResponse` and add an optional `DecimalResponse` for fractional values.
 
 The changes preserve existing resources, identities, and payloads. Existing producers can continue sending Data Standard v6.1-shaped payloads; Data Standard v6.2 producers gain additional optional representations and one relaxed constraint.
@@ -43,7 +36,6 @@ These proposals are targeted to Data Standard v6.2 and can be delivered without 
 ### 3.1 Proposal 1 — Required Education Organization categories block synchronization
 
 Many implementations seed Education Organization records through SQL scripts. The `educationOrganizationCategories` collection is often omitted from those records. Because the collection is required in Data Standard v6.1, a later `PUT` through the API can fail when tools such as Ed-Fi Publisher synchronize the record.
-
 
 ### 3.2 Proposal 2 — Contact responsibility has no timeline or responsibility type
 
@@ -67,28 +59,27 @@ The same response common has no decimal element. Real survey questions can reque
 
 ## 4. Proposal summary
 
-| Proposal | Data Standard v6.1 | Data Standard v6.2 | Compatibility |
-|---|---|---|---|
-| 1. Education Organization categories | `educationOrganizationCategories` is a required collection on SEA, LEA, School, and ESC | Collection becomes optional | Constraint relaxation |
-| 2. Responsible Contact | General contact relationship only; no responsibility timeline | New descriptor and dated object (common) for SSEPA; new SEDM association; optional broader descriptor use | Additive |
-| 3. Survey response values | Integer `NumericResponse`, business maximum 100; no decimal element | Remove the 100 maximum; add optional `DecimalResponse` | Constraint relaxation plus additive field |
+| Proposal                             | Data Standard v6.1                                                                      | Data Standard v6.2                                                                                        | Compatibility                             |
+| ------------------------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| 1. Education Organization categories | `educationOrganizationCategories` is a required collection on SEA, LEA, School, and ESC | Collection becomes optional                                                                               | Constraint relaxation                     |
+| 2. Responsible Contact               | General contact relationship only; no responsibility timeline                           | New descriptor and dated object (common) for SSEPA; new SEDM association; optional broader descriptor use | Additive                                  |
+| 3. Survey response values            | Integer `NumericResponse`, business maximum 100; no decimal element                     | Remove the 100 maximum; add optional `DecimalResponse`                                                    | Constraint relaxation plus additive field |
 
 ## 5. Model design: before Data Standard v6.1 and after Data Standard v6.2
 
 ### 5.1 Proposal 1 — Education Organization categories
 
-#### Data Standard v6.2 
+#### Data Standard v6.2
 
 `educationOrganizationCategories` is required on each concrete Education Organization subtype.
 
 Concepts:
 `educationOrganizationCategories` Definition for the element is not changed. It is the classification of the education agency within the geographic boundaries of a state according to the level of administrative and operational control granted by the state. Is queryable. `educationOrganization`This entity represents any public or private institution, organization, or agency that provides instructional or support services to students or staff at any level.
 
-
 ```mermaid
 erDiagram
     EducationOrganization {
-  
+
         integer EducationOrganizationId  "I  The identifier assigned to an education organization"
         string NameOfInstitution "R"
         string ShortNameOfInstitution "O"
@@ -102,7 +93,10 @@ erDiagram
     }
 ```
 
-**Behavioral guidance**
+> [!TIP]
+> **Notation:** `I` = identity / natural key · `R` = required · `O` = optional · `C` = array/collection · `object` = custom object ("common" in MetaEd).
+
+##### Behavioral guidance
 
 - Existing payloads containing the collection remain valid.
 - A payload omitting the collection becomes valid.
@@ -114,14 +108,14 @@ Illustrative fragment of a School payload in Data Standard v6.2 that sends the o
 
 ```json
 {
-  "schoolId": 255901044,
-  "nameOfInstitution": "Example School",
-  "shortNameOfInstitution": "Example",
-  "educationOrganizationCategories": [
-    {
-      "educationOrganizationCategoryDescriptor": "uri://ed-fi.org/EducationOrganizationCategoryDescriptor#School"
-    }
-  ]
+    "schoolId": 255901044,
+    "nameOfInstitution": "Example School",
+    "shortNameOfInstitution": "Example",
+    "educationOrganizationCategories": [
+        {
+            "educationOrganizationCategoryDescriptor": "uri://ed-fi.org/EducationOrganizationCategoryDescriptor#School"
+        }
+    ]
 }
 ```
 
@@ -129,9 +123,9 @@ Illustrative fragment of the same School payload in Data Standard v6.2 that omit
 
 ```json
 {
-  "schoolId": 255901044,
-  "nameOfInstitution": "Example School",
-  "shortNameOfInstitution": "Example"
+    "schoolId": 255901044,
+    "nameOfInstitution": "Example School",
+    "shortNameOfInstitution": "Example"
 }
 ```
 
@@ -173,35 +167,36 @@ Data Standard v6.1 can indicate that a contact is a legal guardian or has a rela
 
 The proposal adds one descriptor, one reusable object (common), and two Special Education placements of the concept.
 
-**New descriptor**
+##### New descriptor
 
 `ContactResponsibility` defines the type of responsibility a contact has for a student. Candidate values include `IDEA Parent` and `Transportation`; the final seeded values require community responses.
 
 Possible values for this descriptor are: `IDEA Parent`, `Transportation`, `Mailing`,`Nurse-related`,`Texting`,`Attendance`, `Bus-route responsibilities`, `Mailing`, `Program Communication`,`Other program-specific responsibilities`.
 
- [!NOTE]
- >In MetaEd coding: the descriptors are listed in alphabetical order in the Ed-Fi Data Standard except for Other, which is placed at the end.
+[!NOTE]
 
+> In MetaEd coding: the descriptors are listed in alphabetical order in the Ed-Fi Data Standard except for Other, which is placed at the end.
 
-**New reusable object (common)**
-ResponsibleContact defines the contact and associated responsibility to the student effective on the begin date 
+##### New reusable object (common)
 
-| Element | Type | Identity | Cardinality |
-|---|---|---:|---:|
-| `ContactReference` | Reference to `Contact` | Yes | Required |
-| `ContactResponsibility` | Descriptor | Yes | Required |
-| `ContactResponsibilityBeginDate` | Date | Yes | Required |
-| `ContactResponsibilityEndDate` | Date | No | Optional |
+ResponsibleContact defines the contact and associated responsibility to the student effective on the begin date
 
-**Placement 1 — core Special Education model**
+| Element                          | Type                   | Identity | Cardinality |
+| -------------------------------- | ---------------------- | -------: | ----------: |
+| `ContactReference`               | Reference to `Contact` |      Yes |    Required |
+| `ContactResponsibility`          | Descriptor             |      Yes |    Required |
+| `ContactResponsibilityBeginDate` | Date                   |      Yes |    Required |
+| `ContactResponsibilityEndDate`   | Date                   |       No |    Optional |
+
+##### Placement 1 — core Special Education model
 
 Add `ContactResponsibility` as an optional collection on `StudentSpecialEducationProgramAssociation`.
 
-**Placement 2 — SEDM**
+##### Placement 2 — SEDM
 
 Add `StudentIEPContactResponsibility`, associated to `StudentIEP`, with `Contact`, `ContactResponsibility`, and responsibility begin date in its identity and responsibility end date optional.
 
-**Companion use outside Special Education**
+##### Companion use outside Special Education
 
 The responsible-contact epic also considers adding an optional collection of `ContactResponsibility` values to `StudentContactAssociation`, without dates. This would support responsibilities such as mailing or program communication but would not preserve a responsibility timeline.
 
@@ -240,23 +235,23 @@ Illustrative SSEPA fragment:
 
 ```json
 {
-  "responsibleContacts": [
-    {
-      "contactReference": {
-        "contactUniqueId": "C1001"
-      },
-      "ContactResponsibility": "uri://ed-fi.org/ContactResponsibility#IDEA Parent",
-      "contactResponsibilityBeginDate": "2026-08-15",
-      "contactResponsibilityEndDate": "2026-10-31"
-    },
-    {
-      "contactReference": {
-        "contactUniqueId": "C2002"
-      },
-      "ContactResponsibility": "uri://ed-fi.org/ContactResponsibility#IDEA Parent",
-      "contactResponsibilityBeginDate": "2026-11-01"
-    }
-  ]
+    "responsibleContacts": [
+        {
+            "contactReference": {
+                "contactUniqueId": "C1001"
+            },
+            "ContactResponsibility": "uri://ed-fi.org/ContactResponsibility#IDEA Parent",
+            "contactResponsibilityBeginDate": "2026-08-15",
+            "contactResponsibilityEndDate": "2026-10-31"
+        },
+        {
+            "contactReference": {
+                "contactUniqueId": "C2002"
+            },
+            "ContactResponsibility": "uri://ed-fi.org/ContactResponsibility#IDEA Parent",
+            "contactResponsibilityBeginDate": "2026-11-01"
+        }
+    ]
 }
 ```
 
@@ -289,7 +284,7 @@ classDiagram
     SurveyQuestionResponse "1" *-- "0..*" SurveyQuestionResponseValue
 ```
 
-**Proposed field behavior**
+#### Proposed field behavior
 
 - `NumericResponse` remains an integer.
 - The explicit maximum of 100 is removed. The representable range is still bounded by the generated physical data type.
@@ -300,13 +295,13 @@ Illustrative response fragments:
 
 ```json
 {
-  "numericResponse": 4250
+    "numericResponse": 4250
 }
 ```
 
 ```json
 {
-  "decimalResponse": 1250000.75
+    "decimalResponse": 1250000.75
 }
 ```
 
@@ -393,20 +388,20 @@ The following artifacts should be updated for Data Standard v6.2:
 
 ## 10. Acceptance scenarios
 
-| ID | Scenario | Expected result |
-|---|---|---|
-| EO-1 | Create or update a School without `educationOrganizationCategories` | Accepted |
-| EO-2 | Create or update a School with one or more categories | Accepted |
-| EO-3 | Synchronize a SQL-seeded Education Organization through Publisher when categories are absent | No failure caused solely by the absent collection |
-| RC-1 | Biological parent is responsible, a surrogate takes over mid-year, and the biological parent later resumes responsibility | Three dated periods can be retained without overwrite |
-| RC-2 | Two contacts hold different responsibilities concurrently | Both can be represented |
-| RC-3 | SSEPA implementation does not use SEDM | Optional responsibility collection on SSEPA can represent the need |
-| RC-4 | SEDM implementation ties responsibility to an IEP | `StudentIEPContactResponsibility` can represent the need |
-| RC-5 | Existing implementation sends no responsibility data | Existing payload remains valid |
-| SV-1 | Survey response contains integer `4250` | Accepted if within the generated integer range |
-| SV-2 | Survey response contains decimal `87.375` | Accepted in `DecimalResponse` |
-| SV-3 | Survey response contains monetary value `1250000.75` | Accepted if `decimal(10,3)` or a wider approved type is used |
-| SV-4 | Existing response contains integer `100` | Remains valid |
+| ID   | Scenario                                                                                                                  | Expected result                                                    |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| EO-1 | Create or update a School without `educationOrganizationCategories`                                                       | Accepted                                                           |
+| EO-2 | Create or update a School with one or more categories                                                                     | Accepted                                                           |
+| EO-3 | Synchronize a SQL-seeded Education Organization through Publisher when categories are absent                              | No failure caused solely by the absent collection                  |
+| RC-1 | Biological parent is responsible, a surrogate takes over mid-year, and the biological parent later resumes responsibility | Three dated periods can be retained without overwrite              |
+| RC-2 | Two contacts hold different responsibilities concurrently                                                                 | Both can be represented                                            |
+| RC-3 | SSEPA implementation does not use SEDM                                                                                    | Optional responsibility collection on SSEPA can represent the need |
+| RC-4 | SEDM implementation ties responsibility to an IEP                                                                         | `StudentIEPContactResponsibility` can represent the need           |
+| RC-5 | Existing implementation sends no responsibility data                                                                      | Existing payload remains valid                                     |
+| SV-1 | Survey response contains integer `4250`                                                                                   | Accepted if within the generated integer range                     |
+| SV-2 | Survey response contains decimal `87.375`                                                                                 | Accepted in `DecimalResponse`                                      |
+| SV-3 | Survey response contains monetary value `1250000.75`                                                                      | Accepted if `decimal(10,3)` or a wider approved type is used       |
+| SV-4 | Existing response contains integer `100`                                                                                  | Remains valid                                                      |
 
 ## 11. Risks and considerations
 
@@ -418,12 +413,13 @@ The following artifacts should be updated for Data Standard v6.2:
 
 Please respond by question number.
 
-7. **Descriptor seed values:** Which values should be seeded? Are `IDEA Parent`, `Transportation`, `Mailing`,`Nurse-related`,`Texting`,`Attendance`, `Bus-route responsibilities`, `Mailing`, `Program Communication`,`Other program-specific responsibilities`,sufficient for the initial release?
-8. **Decimal precision:** Does `decimal(10,3)` meet community needs? 
+1. **Descriptor seed values:** Which values should be seeded? Are `IDEA Parent`, `Transportation`, `Mailing`,`Nurse-related`,`Texting`,`Attendance`, `Bus-route responsibilities`, `Mailing`, `Program Communication`,`Other program-specific responsibilities`,sufficient for the initial release?
+2. **Decimal precision:** Does `decimal(10,3)` meet community needs?
 
 ## 13. References
 
-- [RFC 29c format example](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/discussions/160)
+- [Roadmap #166: Data Standard v6.2](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/issues/166) |
+- [RFC 30c format example](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/discussions/160)
 - [Data Standard v6.2 roadmap item #166](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/issues/166)
 - [Roadmap #89: Education Organization categories](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/issues/89)
 - [Roadmap #151: Responsible Contact for Special Education](https://github.com/Ed-Fi-Alliance-OSS/Ed-Fi-Technology-Roadmap/issues/151)
